@@ -99,21 +99,29 @@ function extractDetail(json: unknown): string | null {
   return null
 }
 
-export async function activateLicense(
-  key: string,
-): Promise<Result<LicenseRecord, LicenseError>> {
-  const instanceName = `${INSTANCE_NAME_PREFIX}${hostname()}`
-  const body = new URLSearchParams({
-    license_key: key,
-    instance_name: instanceName,
-  }).toString()
+type HttpResponse = { json: unknown; httpOk: boolean; status: number }
+
+/**
+ * POST URL-encoded form to a Lemon Squeezy license endpoint and parse the JSON body.
+ *
+ * Returns an error result for network failures, 5xx responses, and malformed bodies.
+ * Otherwise returns the parsed JSON plus the `response.ok` flag and status so callers
+ * can apply endpoint-specific error classification (body-driven or status-driven).
+ */
+async function postLicenseRequest(
+  endpoint: string,
+  params: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<Result<HttpResponse, LicenseError>> {
+  const body = new URLSearchParams(params).toString()
 
   let response: Response
   try {
-    response = await fetch(`${LEMON_SQUEEZY_API_BASE}/activate`, {
+    response = await fetch(`${LEMON_SQUEEZY_API_BASE}/${endpoint}`, {
       method: 'POST',
       headers: FORM_HEADERS,
       body,
+      signal,
     })
   } catch (err) {
     return { ok: false, error: networkError(err instanceof Error ? err.message : String(err)) }
@@ -130,6 +138,20 @@ export async function activateLicense(
     return { ok: false, error: unknownError('Malformed response body') }
   }
 
+  return { ok: true, data: { json, httpOk: response.ok, status: response.status } }
+}
+
+export async function activateLicense(
+  key: string,
+): Promise<Result<LicenseRecord, LicenseError>> {
+  const instanceName = `${INSTANCE_NAME_PREFIX}${hostname()}`
+  const httpResult = await postLicenseRequest('activate', {
+    license_key: key,
+    instance_name: instanceName,
+  })
+  if (!httpResult.ok) return httpResult
+  const { json, httpOk, status } = httpResult.data
+
   // Lemon Squeezy returns a top-level `error` string on failed activations even when the
   // HTTP status is 200 (e.g. `{ activated: false, error: "..." }`). Prefer body-driven
   // classification whenever an error string is present, falling back to HTTP-status logic.
@@ -138,8 +160,8 @@ export async function activateLicense(
     return { ok: false, error: { kind: classifyActivateError(bodyError), message: bodyError } }
   }
 
-  if (!response.ok) {
-    return { ok: false, error: unknownError(`HTTP ${response.status} with no error detail`) }
+  if (!httpOk) {
+    return { ok: false, error: unknownError(`HTTP ${status} with no error detail`) }
   }
 
   const parseResult = ActivateResponseSchema.safeParse(json)
@@ -199,35 +221,15 @@ export async function validateLicense(
   instanceId: string,
   signal?: AbortSignal,
 ): Promise<Result<{ valid: boolean }, LicenseError>> {
-  const body = new URLSearchParams({
-    license_key: key,
-    instance_id: instanceId,
-  }).toString()
+  const httpResult = await postLicenseRequest(
+    'validate',
+    { license_key: key, instance_id: instanceId },
+    signal,
+  )
+  if (!httpResult.ok) return httpResult
+  const { json, httpOk } = httpResult.data
 
-  let response: Response
-  try {
-    response = await fetch(`${LEMON_SQUEEZY_API_BASE}/validate`, {
-      method: 'POST',
-      headers: FORM_HEADERS,
-      body,
-      signal,
-    })
-  } catch (err) {
-    return { ok: false, error: networkError(err instanceof Error ? err.message : String(err)) }
-  }
-
-  if (response.status >= 500) {
-    return { ok: false, error: networkError(`HTTP ${response.status}`) }
-  }
-
-  let json: unknown
-  try {
-    json = await response.json()
-  } catch {
-    return { ok: false, error: unknownError('Malformed response body') }
-  }
-
-  if (!response.ok) {
+  if (!httpOk) {
     return { ok: false, error: unknownError(extractDetail(json) ?? 'Unexpected validate error response shape') }
   }
 
@@ -243,34 +245,14 @@ export async function deactivateLicense(
   key: string,
   instanceId: string,
 ): Promise<Result<void, LicenseError>> {
-  const body = new URLSearchParams({
+  const httpResult = await postLicenseRequest('deactivate', {
     license_key: key,
     instance_id: instanceId,
-  }).toString()
+  })
+  if (!httpResult.ok) return httpResult
+  const { json, httpOk } = httpResult.data
 
-  let response: Response
-  try {
-    response = await fetch(`${LEMON_SQUEEZY_API_BASE}/deactivate`, {
-      method: 'POST',
-      headers: FORM_HEADERS,
-      body,
-    })
-  } catch (err) {
-    return { ok: false, error: networkError(err instanceof Error ? err.message : String(err)) }
-  }
-
-  if (response.status >= 500) {
-    return { ok: false, error: networkError(`HTTP ${response.status}`) }
-  }
-
-  let json: unknown
-  try {
-    json = await response.json()
-  } catch {
-    return { ok: false, error: unknownError('Malformed response body') }
-  }
-
-  if (!response.ok) {
+  if (!httpOk) {
     const detail = extractDetail(json) ?? 'Deactivate failed'
     return { ok: false, error: unknownError(detail) }
   }

@@ -539,7 +539,11 @@ describe('showSettingsScreen', () => {
     expect(milestoneIdx).toBeGreaterThanOrEqual(0)
   })
 
-  it('renders Theme toggle label with Dark when theme is dark', async () => {
+  it.each<{ name: string; theme: 'dark' | 'light'; label: string }>([
+    { name: 'Dark when theme is dark', theme: 'dark', label: 'Theme:                 Dark' },
+    { name: 'Light when theme is light', theme: 'light', label: 'Theme:                 Light' },
+  ])('renders Theme toggle label with $name', async ({ theme, label }) => {
+    mockReadSettings.mockResolvedValue({ ok: true, data: { ...defaultSettings(), theme } })
     mockSelect.mockResolvedValueOnce('back')
 
     await showSettingsScreen()
@@ -548,40 +552,20 @@ describe('showSettingsScreen', () => {
     const choices = firstCallArgs.choices as SettingsChoice[]
     const themeChoice = choices.find((c) => c?.value === 'theme')
     expect(themeChoice).toEqual(
-      expect.objectContaining({ name: expect.stringContaining('Theme:                 Dark') })
+      expect.objectContaining({ name: expect.stringContaining(label) })
     )
   })
 
-  it('renders Theme toggle label with Light when theme is light', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: { ...defaultSettings(), theme: 'light' } })
-    mockSelect.mockResolvedValueOnce('back')
-
-    await showSettingsScreen()
-
-    const firstCallArgs = mockSelect.mock.calls[0][0]
-    const choices = firstCallArgs.choices as SettingsChoice[]
-    const themeChoice = choices.find((c) => c?.value === 'theme')
-    expect(themeChoice).toEqual(
-      expect.objectContaining({ name: expect.stringContaining('Theme:                 Light') })
-    )
-  })
-
-  it('theme toggle flips dark to light and shows success banner', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: { ...defaultSettings(), theme: 'dark' } })
+  it.each<{ from: 'dark' | 'light'; to: 'Light' | 'Dark' }>([
+    { from: 'dark', to: 'Light' },
+    { from: 'light', to: 'Dark' },
+  ])('theme toggle flips $from to $to and shows success banner', async ({ from, to }) => {
+    mockReadSettings.mockResolvedValue({ ok: true, data: { ...defaultSettings(), theme: from } })
     mockSelect.mockResolvedValueOnce('theme').mockResolvedValueOnce('back')
 
     await showSettingsScreen()
 
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Theme set to Light'))
-  })
-
-  it('theme toggle flips light to dark and shows success banner', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: { ...defaultSettings(), theme: 'light' } })
-    mockSelect.mockResolvedValueOnce('theme').mockResolvedValueOnce('back')
-
-    await showSettingsScreen()
-
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Theme set to Dark'))
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining(`Theme set to ${to}`))
   })
 
   it('Save after theme toggle persists theme and calls setTheme', async () => {

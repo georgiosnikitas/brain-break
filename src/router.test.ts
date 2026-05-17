@@ -181,40 +181,36 @@ describe('showChallenge', () => {
     expect(showSprintSetup).toHaveBeenCalledWith('my-slug')
   })
 
-  it('calls showChallengeExecution with slug, config, and preloaded questions after successful preload', async () => {
+  describe('with successful preload', () => {
     const config = { timeBudgetMs: 300_000, questionCount: 10 }
     const sessionData = { records: [], startingDifficulty: 2 }
     const questions = [{ question: 'Q1' }] as Array<{ question: string }>
-    const storeModule = await import('./domain/store.js')
-    const aiClientModule = await import('./ai/client.js')
-    const { defaultSettings } = await import('./domain/schema.js')
 
-    vi.mocked(showSprintSetup).mockResolvedValueOnce(config)
-    vi.spyOn(storeModule, 'readDomain').mockResolvedValueOnce({ ok: true, data: defaultDomainFile() })
-    vi.spyOn(storeModule, 'readSettings').mockResolvedValueOnce({ ok: true, data: defaultSettings() })
-    vi.spyOn(aiClientModule, 'preloadQuestions').mockResolvedValueOnce({ ok: true, data: questions as never[] })
-    vi.mocked(showChallengeExecution).mockResolvedValueOnce(sessionData)
+    async function setupSuccessfulPreload(): Promise<void> {
+      const storeModule = await import('./domain/store.js')
+      const aiClientModule = await import('./ai/client.js')
+      const { defaultSettings } = await import('./domain/schema.js')
 
-    await showChallenge('my-slug')
+      vi.mocked(showSprintSetup).mockResolvedValueOnce(config)
+      vi.spyOn(storeModule, 'readDomain').mockResolvedValueOnce({ ok: true, data: defaultDomainFile() })
+      vi.spyOn(storeModule, 'readSettings').mockResolvedValueOnce({ ok: true, data: defaultSettings() })
+      vi.spyOn(aiClientModule, 'preloadQuestions').mockResolvedValueOnce({ ok: true, data: questions as never[] })
+      vi.mocked(showChallengeExecution).mockResolvedValueOnce(sessionData)
+    }
 
-    expect(showChallengeExecution).toHaveBeenCalledWith('my-slug', config, questions)
-  })
+    it('calls showChallengeExecution with slug, config, and preloaded questions', async () => {
+      await setupSuccessfulPreload()
 
-  it('returns session data from showChallengeExecution', async () => {
-    const config = { timeBudgetMs: 300_000, questionCount: 10 }
-    const sessionData = { records: [], startingDifficulty: 2 }
-    const questions = [{ question: 'Q1' }] as Array<{ question: string }>
-    const storeModule = await import('./domain/store.js')
-    const aiClientModule = await import('./ai/client.js')
-    const { defaultSettings } = await import('./domain/schema.js')
+      await showChallenge('my-slug')
 
-    vi.mocked(showSprintSetup).mockResolvedValueOnce(config)
-    vi.spyOn(storeModule, 'readDomain').mockResolvedValueOnce({ ok: true, data: defaultDomainFile() })
-    vi.spyOn(storeModule, 'readSettings').mockResolvedValueOnce({ ok: true, data: defaultSettings() })
-    vi.spyOn(aiClientModule, 'preloadQuestions').mockResolvedValueOnce({ ok: true, data: questions as never[] })
-    vi.mocked(showChallengeExecution).mockResolvedValueOnce(sessionData)
+      expect(showChallengeExecution).toHaveBeenCalledWith('my-slug', config, questions)
+    })
 
-    await expect(showChallenge('my-slug')).resolves.toEqual(sessionData)
+    it('returns session data from showChallengeExecution', async () => {
+      await setupSuccessfulPreload()
+
+      await expect(showChallenge('my-slug')).resolves.toEqual(sessionData)
+    })
   })
 })
 

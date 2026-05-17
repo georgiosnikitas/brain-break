@@ -128,24 +128,11 @@ describe('validateLicenseOnLaunch', () => {
     expect(writeSpy).not.toHaveBeenCalled()
   })
 
-  it('preserves active status and returns offline on network errors', async () => {
-    vi.spyOn(licenseClient, 'validateLicense').mockResolvedValueOnce({
-      ok: false,
-      error: { kind: 'network', message: 'timeout' },
-    })
-    const writeSpy = vi.spyOn(store, 'writeSettings')
-    vi.spyOn(store, 'readSettings').mockResolvedValueOnce({ ok: true, data: settingsWithLicense(activeLicense) })
-
-    await expect(validateLicenseOnLaunch()).resolves.toBe('offline')
-
-    expect(writeSpy).not.toHaveBeenCalled()
-  })
-
-  it('treats unknown API errors as offline grace', async () => {
-    vi.spyOn(licenseClient, 'validateLicense').mockResolvedValueOnce({
-      ok: false,
-      error: { kind: 'unknown_api_error', message: 'unexpected shape' },
-    })
+  it.each<{ name: string; error: { kind: 'network' | 'unknown_api_error'; message: string } }>([
+    { name: 'preserves active status and returns offline on network errors', error: { kind: 'network', message: 'timeout' } },
+    { name: 'treats unknown API errors as offline grace', error: { kind: 'unknown_api_error', message: 'unexpected shape' } },
+  ])('$name', async ({ error }) => {
+    vi.spyOn(licenseClient, 'validateLicense').mockResolvedValueOnce({ ok: false, error })
     const writeSpy = vi.spyOn(store, 'writeSettings')
     vi.spyOn(store, 'readSettings').mockResolvedValueOnce({ ok: true, data: settingsWithLicense(activeLicense) })
 

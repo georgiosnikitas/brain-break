@@ -1,13 +1,13 @@
 import { select, Separator } from '@inquirer/prompts'
 import { ExitPromptError } from '@inquirer/core'
 import ora from 'ora'
-import qrcode from 'qrcode-terminal'
 import { deactivateLicense, type LicenseErrorKind } from '../domain/license-client.js'
 import { readSettings, writeSettings } from '../domain/store.js'
 import { defaultSettings, type LicenseRecord, type SettingsFile } from '../domain/schema.js'
 import { clearAndBanner } from '../utils/screen.js'
 import { bold, header, menuTheme, success, error as errorFmt, dim } from '../utils/format.js'
 import * as router from '../router.js'
+import { renderUrlScreen, awaitBackPrompt } from './license-shared.js'
 
 const ORDERS_URL = 'https://app.lemonsqueezy.com/my-orders'
 
@@ -31,33 +31,6 @@ export function formatActivatedAt(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-}
-
-async function renderUrlScreen(title: string, url: string): Promise<void> {
-  clearAndBanner()
-  console.log(header(title))
-  console.log('')
-  await new Promise<void>((resolve) => {
-    qrcode.generate(url, { small: true }, (code) => {
-      const indented = code.split('\n').map((line) => `  ${line}`).join('\n')
-      console.log(indented)
-      resolve()
-    })
-  })
-  console.log(`\n  ${url}\n`)
-  await awaitBackPrompt('↩️  Back')
-}
-
-async function awaitBackPrompt(label: string): Promise<void> {
-  try {
-    await select({
-      message: 'Navigation',
-      choices: [new Separator(), { name: label, value: 'back' as const }],
-      theme: menuTheme,
-    })
-  } catch (err) {
-    if (!(err instanceof ExitPromptError)) throw err
-  }
 }
 
 function renderFields(license: LicenseRecord): void {

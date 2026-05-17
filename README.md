@@ -35,9 +35,11 @@ Brain Break is an AI-powered terminal quiz app built with TypeScript. Define qui
 - **Domain sub-menu** — play, challenge, history, bookmarks, stats, my coach, ASCII art, archive, and delete per domain
 - **Stats dashboard** — per-domain score trend, accuracy, and return streak
 - **ASCII art milestone** — unlock FIGlet ASCII art per domain
+- **Buy me a coffee** — ASCII QR code screen linking to the creator's [Buy Me a Coffee](https://www.buymeacoffee.com/georgiosnikitas) page; shown on the home menu when no license is active
 - **Configurable language and tone** — language selection for questions and explanations, plus 7 tone options including humorous, sarcastic, and pirate
 - **Dark & Light theme** — toggle between dark and light terminal background modes for readable colors on any terminal
 - **Settings screen** — change provider, model, language, tone, my coach scope, theme, and welcome screen at any time
+- **License activation** — free tier caps at 1 total domain (active + archived); a one-time perpetual [Lemon Squeezy](https://georgiosnikitas.lemonsqueezy.com/checkout/buy/8581b2a9-5a89-45af-9367-d93acb044147) license unlocks unlimited domains, activated in-terminal with offline-grace validation
 
 ## 📋 Requirements
 
@@ -107,7 +109,18 @@ npm run test:watch  # run Vitest in watch mode
 
 On first launch, Brain Break prompts you to select and configure an AI provider. From the home screen you can create quiz domains, play sessions, review history and stats, or change settings. During a quiz, the app generates questions via your chosen provider, times your answers, and updates your score and difficulty level automatically.
 
-## 📝 Notes
+## � Licensing
+
+Purchases are handled by [Lemon Squeezy](https://www.lemonsqueezy.com/), the merchant of record — secure checkout, global payment methods (card, Apple Pay, Google Pay, PayPal, Link), automatic VAT/sales-tax handling, and email-delivered license keys. No subscription, no recurring billing — pay once, keep the license forever.
+
+- **Buy a license** — [checkout link](https://georgiosnikitas.lemonsqueezy.com/checkout/buy/8581b2a9-5a89-45af-9367-d93acb044147)
+- **Activate** — home screen → **🔑 Activate License** → paste the key from your order email
+- **Manage / re-download keys** — [app.lemonsqueezy.com/my-orders](https://app.lemonsqueezy.com/my-orders)
+- **View or deactivate** — home screen → **🔑 License Info** (shows masked key, activation date, instance, product, store)
+
+Licenses are activated **per machine** — deactivate on the old machine before activating on a new one. Validation runs at launch with an offline grace policy so loss of network never blocks startup.
+
+## �📝 Notes
 
 - All quiz data and settings are stored locally under `~/.brain-break/`.
 

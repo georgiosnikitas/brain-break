@@ -93,40 +93,14 @@ describe('createProvider', () => {
     expect(typeof result.data.generateCompletion).toBe('function')
   })
 
-  it('returns ok:true with an AiProvider for openai', () => {
-    const result = createProvider(makeSettings({ provider: 'openai' }))
-
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(typeof result.data.generateCompletion).toBe('function')
-  })
-
-  it('returns ok:true with an AiProvider for anthropic', () => {
-    const result = createProvider(makeSettings({ provider: 'anthropic' }))
-
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(typeof result.data.generateCompletion).toBe('function')
-  })
-
-  it('returns ok:true with an AiProvider for gemini', () => {
-    const result = createProvider(makeSettings({ provider: 'gemini' }))
-
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(typeof result.data.generateCompletion).toBe('function')
-  })
-
-  it('returns ok:true with an AiProvider for ollama', () => {
-    const result = createProvider(makeSettings({ provider: 'ollama' }))
-
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(typeof result.data.generateCompletion).toBe('function')
-  })
-
-  it('returns ok:true with an AiProvider for openai-compatible', () => {
-    const result = createProvider(makeSettings({ provider: 'openai-compatible' }))
+  it.each<{ provider: 'openai' | 'anthropic' | 'gemini' | 'ollama' | 'openai-compatible' }>([
+    { provider: 'openai' },
+    { provider: 'anthropic' },
+    { provider: 'gemini' },
+    { provider: 'ollama' },
+    { provider: 'openai-compatible' },
+  ])('returns ok:true with an AiProvider for $provider', ({ provider }) => {
+    const result = createProvider(makeSettings({ provider }))
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -339,32 +313,31 @@ describe('Ollama adapter', () => {
     await expect(result.data.generateCompletion('prompt')).rejects.toThrow('model load failed')
   })
 
-  it('falls back to response text when Ollama returns a non-JSON error body', async () => {
-    const result = createProvider(makeSettings({ provider: 'ollama' }))
-    if (!result.ok) throw new Error('expected ok')
-
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
-      ok: false,
+  it.each<{ name: string; status: number; text: string; expected: string | RegExp }>([
+    {
+      name: 'falls back to response text when Ollama returns a non-JSON error body',
       status: 500,
-      json: vi.fn().mockRejectedValueOnce(new SyntaxError('invalid json')),
-      text: vi.fn().mockResolvedValueOnce('Internal server error'),
-    }))
-
-    await expect(result.data.generateCompletion('prompt')).rejects.toThrow('Internal server error')
-  })
-
-  it('falls back to status line when the Ollama error body text is empty', async () => {
+      text: 'Internal server error',
+      expected: 'Internal server error',
+    },
+    {
+      name: 'falls back to status line when the Ollama error body text is empty',
+      status: 503,
+      text: '   ',
+      expected: 'Ollama request failed with status 503',
+    },
+  ])('$name', async ({ status, text, expected }) => {
     const result = createProvider(makeSettings({ provider: 'ollama' }))
     if (!result.ok) throw new Error('expected ok')
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
       ok: false,
-      status: 503,
+      status,
       json: vi.fn().mockRejectedValueOnce(new SyntaxError('invalid json')),
-      text: vi.fn().mockResolvedValueOnce('   '),
+      text: vi.fn().mockResolvedValueOnce(text),
     }))
 
-    await expect(result.data.generateCompletion('prompt')).rejects.toThrow('Ollama request failed with status 503')
+    await expect(result.data.generateCompletion('prompt')).rejects.toThrow(expected)
   })
 
   it('falls back to status line when both JSON and text() reading fail', async () => {

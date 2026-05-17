@@ -4,8 +4,10 @@ status: complete
 inputDocuments: []
 date: 2026-03-01
 author: George
-lastEdited: '2026-04-19'
-editHistory:  - date: '2026-04-19'
+lastEdited: '2026-05-15'
+editHistory:  - date: '2026-05-15'
+    changes: 'Feature 20 (License Activation) added: MVP Feature Summary updated from 17 to 18 core capabilities — added License Activation (Lemon Squeezy one-time perpetual license; free tier capped at 1 total domain active+archived, licensed tier unlocks unlimited domains). Executive Summary updated to introduce the two-tier (free / one-time perpetual license) model. Key Differentiators table updated with one-time perpetual license row. Coffee supporter screen bullet noted as visible only when no license is active. Out of Scope extended with subscriptions, license transfers, multi-seat, and anti-tampering exclusions. Aligns with PRD Feature 20, Epic 14, FR53–FR57, and Stories 14.1–14.7.'
+  - date: '2026-04-19'
     changes: 'Feature 19 (My Coach) added: MVP Feature Summary updated from 16 to 17 core capabilities — added My Coach (AI-generated coaching report analyzing scoped question history to identify strengths, weaknesses, trajectory, and recommendations; configurable scope in Settings: Recent 25 / Extended 100 / Complete all). Key Differentiators table updated with AI-powered progress coaching row. Global Settings bullet updated with My Coach scope. Aligns with PRD Feature 19, Epic 13, FR51, FR52.'
   - date: '2026-04-07'
     changes: 'OpenAI Compatible API added as 6th AI provider across Executive Summary, Proposed Solution, Key Differentiators table, and MVP Feature Summary. Provider counts updated from 5 to 6. Aligns with PRD Feature 8, Epic 7, and FR6.'
@@ -32,6 +34,8 @@ editHistory:  - date: '2026-04-19'
 ## Executive Summary
 
 `brain-break` is a Node.js terminal application that delivers AI-powered, multiple-choice knowledge quizzes on any topic you define. It generates contextually relevant, never-repeating questions across any domain — from `java-programming` to `greek-mythology` to `thai-cuisine` — turning idle break time into a measurable, honest knowledge signal. Users choose their AI provider: OpenAI, Anthropic, Google Gemini, GitHub Copilot SDK, a local Ollama instance, or any OpenAI-compatible endpoint via the OpenAI Compatible API option. It lives where terminal users already work: the CLI. No accounts. No setup friction. Clone, pick your provider, and run.
+
+`brain-break` ships in two tiers — both granting access to every feature in this brief. The **free tier** is capped at **1 total domain** (active + archived combined). A **one-time perpetual Lemon Squeezy license** lifts the cap to unlimited domains. Licensing is activated entirely from inside the terminal via a 🔑 Activate License screen; license state is validated on every launch with an offline-grace policy that never blocks startup.
 
 ---
 
@@ -78,6 +82,7 @@ No existing CLI-first tool combines AI question generation, user-defined open-en
 | Honest skill signal scoring | ✅ | ❌ (completion %) | ❌ |
 | AI-powered progress coaching | ✅ | ❌ | ❌ |
 | Timed sprint mode | ✅ | ❌ | ❌ |
+| One-time perpetual license (no subscription) | ✅ | ❌ (subscription) | ❌ (subscription / freemium) |
 | Zero setup friction | ✅ | ❌ | ❌ |
 | Open source / shareable | ✅ | ❌ | Partial |
 
@@ -122,7 +127,7 @@ Since `brain-break` is an open-source tool (not a commercial product), success i
 
 ## MVP Feature Summary
 
-The MVP delivers seventeen core capabilities:
+The MVP delivers eighteen core capabilities:
 
 - **In-app domain management** — create, resume, archive, and delete domains from a two-level navigation (home screen + domain sub-menu); all state is domain-scoped and persists across sessions
 - **AI-powered question generation (multi-provider)** — on-demand, never-repeating multiple-choice questions via the user's configured AI provider (OpenAI, Anthropic, Google Gemini, GitHub Copilot SDK, Ollama, or OpenAI Compatible API), with adaptive difficulty based on consecutive answer streaks
@@ -139,8 +144,9 @@ The MVP delivers seventeen core capabilities:
 - **Welcome screen** — on launch (when enabled), a branded splash screen with gradient ASCII art, styled subtitle, and app version; dismissible with Enter; controllable via `showWelcome` setting (default: on)
 - **Static banner** — every screen (except Welcome and Provider Setup) renders a persistent `🧠🔨 Brain Break` header with a cyan-to-magenta gradient shadow bar
 - **Terminal UI highlighting & color system** — full-row menu highlight, semantic post-answer colors, speed tier badge colors, and difficulty level badge colors
-- **Coffee supporter screen** — dedicated screen with ASCII QR code linking to the creator's Buy Me a Coffee page
+- **Coffee supporter screen** — dedicated screen with ASCII QR code linking to the creator's Buy Me a Coffee page when no license is active
 - **ASCII art (milestone unlock)** — FIGlet ASCII art rendering of the domain name with cyan-to-magenta gradient, unlocked after reaching a configurable milestone (default: 100 cumulative correct answers; configurable to 0 or 10 in Settings); before unlock, the domain sub-menu shows a gradient progress bar with percentage, and the ASCII Art screen displays a motivational message with progress
+- **License activation (Lemon Squeezy)** — a one-time perpetual license activated from inside the terminal lifts the free tier's 1-domain cap (active + archived combined) to unlimited domains; all other features are identical between tiers
 
 → Full feature specifications and acceptance criteria: [prd.md](prd.md)
 
@@ -152,5 +158,9 @@ The MVP delivers seventeen core capabilities:
 - Score or history reset
 - Leaderboards or team comparison features
 - Web UI or any non-terminal interface
-- User accounts 
+- User accounts
+- License subscriptions or recurring billing (licensing is one-time perpetual only)
+- In-app license transfers between machines (users deactivate on one machine, then activate on another)
+- Multi-seat / team licenses (one activation per machine, managed by the user)
+- Anti-tampering or DRM hardening of the local `license` sub-object beyond schema validation and launch-time server re-validation
 - Any feature not listed in this document

@@ -150,45 +150,20 @@ describe('activateLicense', () => {
     expect(result.error.kind).toBe('invalid_key')
   })
 
-  it('maps limit_reached error response', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      errJson(400, { errors: [{ detail: 'activation limit reached' }] }),
-    )
+  it.each<{ name: string; detail: string; kind: 'limit_reached' | 'revoked' | 'unknown_api_error'; messageIncludes?: string }>([
+    { name: 'limit_reached (activation limit)', detail: 'activation limit reached', kind: 'limit_reached' },
+    { name: 'activation_limit -> limit_reached', detail: 'activation_limit reached', kind: 'limit_reached' },
+    { name: 'revoked (disabled)', detail: 'license is disabled', kind: 'revoked' },
+    { name: 'unmapped -> unknown_api_error preserving message', detail: 'random server error', kind: 'unknown_api_error', messageIncludes: 'random server error' },
+  ])('maps $name', async ({ detail, kind, messageIncludes }) => {
+    fetchSpy.mockResolvedValueOnce(errJson(400, { errors: [{ detail }] }))
     const result = await activateLicense('any')
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.error.kind).toBe('limit_reached')
-  })
-
-  it('maps activation_limit error response to limit_reached', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      errJson(400, { errors: [{ detail: 'activation_limit reached' }] }),
-    )
-    const result = await activateLicense('any')
-    expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error.kind).toBe('limit_reached')
-  })
-
-  it('maps revoked error response (disabled)', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      errJson(400, { errors: [{ detail: 'license is disabled' }] }),
-    )
-    const result = await activateLicense('any')
-    expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error.kind).toBe('revoked')
-  })
-
-  it('maps unmapped detail strings to unknown_api_error preserving detail in message', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      errJson(400, { errors: [{ detail: 'random server error' }] }),
-    )
-    const result = await activateLicense('any')
-    expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error.kind).toBe('unknown_api_error')
-    expect(result.error.message).toContain('random server error')
+    expect(result.error.kind).toBe(kind)
+    if (messageIncludes !== undefined) {
+      expect(result.error.message).toContain(messageIncludes)
+    }
   })
 
   it('returns unknown_api_error when the success body shape is malformed', async () => {
@@ -345,25 +320,18 @@ describe('activateLicense', () => {
     expect(result.error.message).toContain('activation limit')
   })
 
-  it('classifies an "expired" error string as revoked', async () => {
+  it.each<{ name: string; error: string; messageIncludes: string }>([
+    { name: 'expired', error: 'License key has expired.', messageIncludes: 'expired' },
+    { name: 'revoked', error: 'License key has been revoked.', messageIncludes: 'revoked' },
+  ])('classifies a "$name" error string as revoked', async ({ error, messageIncludes }) => {
     fetchSpy.mockResolvedValueOnce(
-      errJson(400, { activated: false, error: 'License key has expired.' }),
+      errJson(400, { activated: false, error }),
     )
-    const result = await activateLicense('LK-EXP')
+    const result = await activateLicense('LK-X')
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.error.kind).toBe('revoked')
-    expect(result.error.message).toContain('expired')
-  })
-
-  it('classifies a "revoked" error string as revoked', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      errJson(400, { activated: false, error: 'License key has been revoked.' }),
-    )
-    const result = await activateLicense('LK-REV')
-    expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error.kind).toBe('revoked')
+    expect(result.error.message).toContain(messageIncludes)
   })
 })
 

@@ -105,26 +105,18 @@ describe('settings persistence — router + store integration', () => {
     expect(result.data).toEqual(settings)
   })
 
-  it('migrates legacy "normal" tone to "natural" on read', async () => {
+  it.each<{ legacyTone: string; expectedTone: string }>([
+    { legacyTone: 'normal', expectedTone: 'natural' },
+    { legacyTone: 'enthusiastic', expectedTone: 'expressive' },
+  ])('migrates legacy "$legacyTone" tone to "$expectedTone" on read', async ({ legacyTone, expectedTone }) => {
     const { writeFile } = await import('node:fs/promises')
-    const legacy = { provider: 'copilot', language: 'English', tone: 'normal', ollamaEndpoint: 'http://localhost:11434', ollamaModel: 'llama3' }
+    const legacy = { provider: 'copilot', language: 'English', tone: legacyTone, ollamaEndpoint: 'http://localhost:11434', ollamaModel: 'llama3' }
     await writeFile(join(testDir, 'settings.json'), JSON.stringify(legacy), 'utf8')
 
     const result = await readSettings()
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.tone).toBe('natural')
-  })
-
-  it('migrates legacy "enthusiastic" tone to "expressive" on read', async () => {
-    const { writeFile } = await import('node:fs/promises')
-    const legacy = { provider: 'copilot', language: 'English', tone: 'enthusiastic', ollamaEndpoint: 'http://localhost:11434', ollamaModel: 'llama3' }
-    await writeFile(join(testDir, 'settings.json'), JSON.stringify(legacy), 'utf8')
-
-    const result = await readSettings()
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.data.tone).toBe('expressive')
+    expect(result.data.tone).toBe(expectedTone)
   })
 
   it('returns defaults when settings file is missing', async () => {

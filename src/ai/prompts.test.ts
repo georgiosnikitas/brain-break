@@ -294,31 +294,22 @@ describe('buildMicroLessonPrompt', () => {
     expect(prompt).toContain('TypeScript is a typed superset of JavaScript.')
   })
 
-  it('instructs model to reply with only the micro-lesson', () => {
+  it.each<{ name: string; expected: string[] }>([
+    { name: 'instructs model to reply with only the micro-lesson', expected: ['Reply with ONLY the micro-lesson'] },
+    { name: 'instructs 3–5 paragraphs covering foundational principles', expected: ['3–5 paragraphs', 'foundational principles', 'related concepts', 'practical context'] },
+    { name: 'instructs to go beyond the explanation already provided', expected: ['Go beyond the explanation already provided'] },
+  ])('$name', ({ expected }) => {
     const prompt = buildMicroLessonPrompt(sampleQuestion, explanation)
-    expect(prompt).toContain('Reply with ONLY the micro-lesson')
+    for (const phrase of expected) {
+      expect(prompt).toContain(phrase)
+    }
   })
 
-  it('instructs 3–5 paragraphs covering foundational principles', () => {
-    const prompt = buildMicroLessonPrompt(sampleQuestion, explanation)
-    expect(prompt).toContain('3–5 paragraphs')
-    expect(prompt).toContain('foundational principles')
-    expect(prompt).toContain('related concepts')
-    expect(prompt).toContain('practical context')
-  })
-
-  it('instructs to go beyond the explanation already provided', () => {
-    const prompt = buildMicroLessonPrompt(sampleQuestion, explanation)
-    expect(prompt).toContain('Go beyond the explanation already provided')
-  })
-
-  it('no voice instruction when no settings provided', () => {
-    const prompt = buildMicroLessonPrompt(sampleQuestion, explanation)
-    expect(prompt).not.toContain('Respond in')
-  })
-
-  it('no voice instruction for English/natural settings', () => {
-    const prompt = buildMicroLessonPrompt(sampleQuestion, explanation, englishNaturalSettings)
+  it.each<{ name: string; settings?: typeof englishNaturalSettings }>([
+    { name: 'no voice instruction when no settings provided', settings: undefined },
+    { name: 'no voice instruction for English/natural settings', settings: englishNaturalSettings },
+  ])('$name', ({ settings }) => {
+    const prompt = buildMicroLessonPrompt(sampleQuestion, explanation, settings)
     expect(prompt).not.toContain('Respond in')
   })
 
