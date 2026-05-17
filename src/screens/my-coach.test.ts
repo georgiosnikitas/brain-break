@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ExitPromptError } from '@inquirer/core'
 import { MAX_COACH_REPORT_LENGTH, defaultDomainFile, defaultSettings, type DomainFile, type QuestionRecord, type SettingsFile } from '../domain/schema.js'
-import { makeRecord, makeHistory } from '../__test-helpers__/factories.js'
+import { makeHistory } from '../__test-helpers__/factories.js'
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks

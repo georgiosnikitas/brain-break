@@ -64,7 +64,7 @@ export function makeHistory(count: number, overrides?: (index: number) => Partia
     makeRecord({
       question: `Q${i + 1}`,
       answeredAt: new Date(2026, 2, i + 1).toISOString(),
-      ...(overrides?.(i) ?? {}),
+      ...overrides?.(i),
     }),
   )
 }
