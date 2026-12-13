@@ -87,12 +87,19 @@ describe('showWelcomeScreen', () => {
   it('auto-dismisses after 3 seconds when no keypress is provided', async () => {
     mockSelect.mockReset()
     mockSelect.mockImplementation(() => new Promise(() => {}) as never)
-    vi.mocked(cancellableSleep).mockReturnValueOnce({ promise: Promise.resolve(), cancel: vi.fn() })
+    vi.mocked(cancellableSleep).mockImplementationOnce((ms) => ({
+      promise: new Promise((resolve) => setTimeout(resolve, ms)),
+      cancel: vi.fn(),
+    }))
 
     const promise = showWelcomeScreen()
-    await vi.runAllTimersAsync()
-    await promise
+    await vi.advanceTimersByTimeAsync(0)
+    const signal = mockSelect.mock.calls[0][1]?.signal
 
-    // Should resolve without error (no process.exit on welcome auto-dismiss)
+    await vi.advanceTimersByTimeAsync(2999)
+    expect(signal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(signal?.aborted).toBe(true)
+    await expect(promise).resolves.toBeUndefined()
   })
 })

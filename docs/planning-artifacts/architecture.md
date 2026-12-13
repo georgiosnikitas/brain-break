@@ -170,7 +170,7 @@ npx tsc --init --module nodenext --moduleResolution nodenext --target es2022
 
 **CI/CD:**
 - CI pipeline (`.github/workflows/ci.yml`) — runs on every branch push and pull request: typecheck → test
-- Release pipeline (`.github/workflows/release.yml`) — triggered on `v*.*.*` tags: typecheck → test → build → GitHub Release (auto-generated notes) → publish to GitHub Packages → update Homebrew tap → publish to npmjs.org (OIDC trusted publishing)
+- Release pipeline (`.github/workflows/release.yml`) — triggered on `v*.*.*` tags: typecheck → test → build → GitHub Release (auto-generated notes) → publish to GitHub Packages → publish to npmjs.org (OIDC trusted publishing) → download the npm tarball over HTTPS, verify the download succeeded, and compute its SHA-256 before updating the Homebrew tap
 
 **Code Organization:**
 - `src/` — all TypeScript source

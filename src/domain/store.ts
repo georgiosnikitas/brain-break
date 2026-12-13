@@ -2,6 +2,7 @@ import { readFile, writeFile, rename, mkdir, readdir, unlink } from 'node:fs/pro
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { DomainFileSchema, DomainFile, DomainMeta, defaultDomainFile, Result, SettingsFileSchema, SettingsFile, defaultSettings } from './schema.js'
+import { forEachSequentially } from '../utils/async.js'
 
 // ---------------------------------------------------------------------------
 // DomainListEntry — discriminated union to surface corrupted domains to screens
@@ -96,18 +97,18 @@ export async function deleteDomain(slug: string): Promise<Result<void>> {
 export async function listDomains(): Promise<Result<DomainListEntry[]>> {
   try {
     const entries = await readdir(DATA_DIR)
+    const domainFiles = entries.filter(
+      (entry) => entry.endsWith('.json') && !entry.startsWith('.tmp-') && entry !== 'settings.json',
+    )
     const results: DomainListEntry[] = []
-
-    for (const entry of entries) {
-      if (!entry.endsWith('.json') || entry.startsWith('.tmp-') || entry === 'settings.json') continue
-      const slug = entry.slice(0, -5) // strip .json
-      const readResult = await readDomain(slug)
-      if (readResult.ok) {
-        results.push({ slug, meta: readResult.data.meta, corrupted: false })
-      } else {
-        results.push({ slug, corrupted: true })
-      }
-    }
+    // Read one full history at a time so listing domains doesn't load all histories at once.
+    await forEachSequentially(domainFiles, async (entry) => {
+      const slug = entry.slice(0, -5)
+      const result = await readDomain(slug)
+      results.push(result.ok
+        ? { slug, meta: result.data.meta, corrupted: false }
+        : { slug, corrupted: true })
+    })
 
     return { ok: true, data: results }
   } catch (err) {

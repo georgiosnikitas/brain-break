@@ -1,6 +1,7 @@
 import { select, Separator } from '@inquirer/prompts'
 import { ExitPromptError } from '@inquirer/core'
 import { listDomains, readDomain, writeDomain, type DomainListEntry } from '../domain/store.js'
+import { repeatAsync } from '../utils/async.js'
 import { dim, bold, warn, error as errorFmt, header, menuTheme } from '../utils/format.js'
 import { clearAndBanner } from '../utils/screen.js'
 import { filterDomains, loadDomainEntries, type HomeEntry } from './home.js'
@@ -62,27 +63,16 @@ async function promptArchivedSelection(entries: HomeEntry[]): Promise<ArchivedAc
 }
 
 export async function showArchivedScreen(): Promise<void> {
-  let browsing = true
-  while (browsing) {
+  const selections = repeatAsync(async () => {
     clearAndBanner()
     console.log(header('🗄  Archived domains'))
     const listResult = await listDomains()
     const archivedEntries = await loadDomainEntries(listResult, { archived: true })
+    return promptArchivedSelection(archivedEntries)
+  })
 
-    if (archivedEntries.length === 0) {
-      const answer = await promptArchivedSelection(archivedEntries)
-      if (answer === null || answer.action === 'back') {
-        browsing = false
-      }
-      continue
-    }
-
-    const answer = await promptArchivedSelection(archivedEntries)
-    if (answer === null || answer.action === 'back') {
-      browsing = false
-    } else if (answer.action === 'unarchive') {
-      await handleUnarchiveAction(answer.slug)
-    }
-    // loop re-renders with refreshed list
+  for await (const answer of selections) {
+    if (answer === null || answer.action === 'back') return
+    await handleUnarchiveAction(answer.slug)
   }
 }

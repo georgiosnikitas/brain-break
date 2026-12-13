@@ -1,5 +1,6 @@
 import { readDomain, writeDomain, readSettings } from '../domain/store.js'
 import { defaultDomainFile, defaultSettings, type QuestionRecord, type SessionData } from '../domain/schema.js'
+import { forEachSequentially } from '../utils/async.js'
 import { warn, success, typewrite } from '../utils/format.js'
 import { generateMotivationalMessage } from '../ai/client.js'
 import ora from 'ora'
@@ -42,9 +43,9 @@ export async function showSelectDomainScreen(slug: string): Promise<SessionData 
     const spinner = ora('Getting your message...').start()
     const messages = await Promise.all(triggers.map((t) => generateMotivationalMessage(t, settings)))
     spinner.stop()
-    for (const msg of messages) {
+    await forEachSequentially(messages, async (msg) => {
       if (msg.ok && msg.data) await typewrite(success(msg.data))
-    }
+    })
   }
 
   return await showQuiz(slug)

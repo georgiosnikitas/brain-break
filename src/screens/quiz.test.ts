@@ -324,15 +324,18 @@ describe('showQuiz', () => {
     expect(vi.mocked(clearAndBanner)).toHaveBeenCalledTimes(1)
   })
 
-  it('displays domain header after clearAndBanner', async () => {
+  it.each([
+    ['the domain header', '📝 Quiz — typescript'],
+    ['correct answer feedback', '✓ Correct!'],
+    ['the starting difficulty', 'Elementary'],
+  ])('displays %s', async (_label, text) => {
     const consoleSpy = muteLog()
     setupQuestion()
     mockSelect.mockResolvedValueOnce('A').mockResolvedValueOnce('exit')
 
     await showQuiz('typescript')
 
-    const logged = getLogs(consoleSpy)
-    expect(logged).toContain('📝 Quiz — typescript')
+    expect(getLogs(consoleSpy)).toContain(text)
   })
 
   it('shows all 4 answer options with user selection marker before feedback', async () => {
@@ -392,17 +395,6 @@ describe('showQuiz', () => {
     )
   })
 
-  it('uses colorCorrect for correct answer feedback', async () => {
-    const consoleSpy = muteLog()
-    setupQuestion()
-    mockSelect.mockResolvedValueOnce('A').mockResolvedValueOnce('exit')
-
-    await showQuiz('typescript')
-
-    const logged = getLogs(consoleSpy)
-    expect(logged).toContain('✓ Correct!')
-  })
-
   it('uses colorIncorrect and colorCorrect reveal for incorrect answer feedback', async () => {
     const consoleSpy = muteLog()
     setupQuestion('B')
@@ -436,18 +428,6 @@ describe('showQuiz', () => {
 
     const logged = getLogs(consoleSpy)
     expect(logged).toMatch(/Score:.*[+-]\d+/)
-  })
-
-  it('uses colorDifficultyLevel in feedback — difficulty label is present', async () => {
-    const consoleSpy = muteLog()
-    setupQuestion()
-    mockSelect.mockResolvedValueOnce('A').mockResolvedValueOnce('exit')
-
-    await showQuiz('typescript')
-
-    // defaultDomainFile() starts at difficultyLevel 2 → label 'Elementary'
-    const logged = getLogs(consoleSpy)
-    expect(logged).toContain('Elementary')
   })
 
   it('re-throws non-ExitPromptError from answer select (askQuestion)', async () => {

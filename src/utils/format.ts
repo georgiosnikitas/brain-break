@@ -1,5 +1,6 @@
 import chalk from 'chalk'
 import type { SpeedTier, QuestionRecord, Theme } from '../domain/schema.js'
+import { forEachSequentially } from './async.js'
 
 // ---------------------------------------------------------------------------
 // Theme state
@@ -69,10 +70,10 @@ export function formatAccuracy(correct: number, total: number): string {
 }
 
 export async function typewrite(text: string, delayMs = 30): Promise<void> {
-  for (const char of text) {
+  await forEachSequentially(text, (char) => {
     process.stdout.write(char)
-    await SLEEP_MS(delayMs)
-  }
+    return SLEEP_MS(delayMs)
+  })
   process.stdout.write('\n')
 }
 
@@ -102,18 +103,18 @@ export async function typewriterPrint(text: string): Promise<void> {
   const BLINK_DELAY_MS = 300
   const BLINK_COUNT = 3
   const cursor = _theme === 'dark' ? chalk.magenta('_') : chalk.bold.blueBright('_')
-  for (const char of text) {
+  await forEachSequentially(text, async (char) => {
     process.stdout.write((_theme === 'dark' ? chalk.dim.white(char) : chalk.gray(char)) + cursor)
     await SLEEP_MS(CHAR_DELAY_MS)
     process.stdout.write('\b \b')
-  }
+  })
   process.stdout.write(cursor)
-  for (let i = 0; i < BLINK_COUNT; i++) {
+  await forEachSequentially(Array.from({ length: BLINK_COUNT }), async () => {
     await SLEEP_MS(BLINK_DELAY_MS)
     process.stdout.write('\b ')
     await SLEEP_MS(BLINK_DELAY_MS)
     process.stdout.write('\b' + cursor)
-  }
+  })
   process.stdout.write('\n')
 }
 

@@ -6,6 +6,7 @@ import { readDomain, writeDomain, readSettings } from '../domain/store.js'
 import { applyAnswer, buildQuestionRecord, accumulateDomain } from '../domain/scoring.js'
 import { hashQuestion } from '../utils/hash.js'
 import { defaultDomainFile, defaultSettings, type QuestionRecord, type DomainFile, type AnswerOption, type SettingsFile, type SessionData } from '../domain/schema.js'
+import { repeatAsync } from '../utils/async.js'
 import { colorIncorrect, warn, header, menuTheme, renderQuestionDetail } from '../utils/format.js'
 import { clearAndBanner } from '../utils/screen.js'
 import { toggleBookmark, buildAnswerChoices } from './question-nav.js'
@@ -70,12 +71,15 @@ async function handleBookmarkLoop(
   domainSlug: string,
   domain: DomainFile,
 ): Promise<ResolvedAction> {
-  let action = await promptFn(record.bookmarked)
-  while (action === 'bookmark') {
+  let resolved: ResolvedAction = null
+  for await (const action of repeatAsync(() => promptFn(record.bookmarked))) {
+    if (action !== 'bookmark') {
+      resolved = action
+      break
+    }
     await toggleBookmark(record, domainSlug, domain)
-    action = await promptFn(record.bookmarked)
   }
-  return action
+  return resolved
 }
 
 async function showGenerationError(error: string): Promise<void> {

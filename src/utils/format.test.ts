@@ -333,7 +333,7 @@ describe('gradientBg', () => {
     // The styled string contains ANSI codes, so we strip them to check width
     const result = gradientBg('Hi', 10)
     const stripped = result.replaceAll(/\x1B\[[0-9;]*m/g, '')
-    expect(stripped.length).toBe(10)
+    expect(stripped).toHaveLength(10)
   })
 })
 

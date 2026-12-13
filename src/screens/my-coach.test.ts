@@ -203,45 +203,21 @@ describe('showMyCoachScreen — rendering', () => {
 // showMyCoachScreen — scope and AI call
 // ---------------------------------------------------------------------------
 describe('showMyCoachScreen — AI call scope', () => {
-  it('calls generateCoachReport with history sliced to the last 25 when scope="25"', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: settingsWithScope('25') })
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomain(makeHistory(40)) })
+  it.each([
+    { scope: '25', total: 40, count: 25 },
+    { scope: '100', total: 150, count: 100 },
+    { scope: 'all', total: 200, count: 200 },
+    { scope: '100', total: 8, count: 8 },
+  ] as const)('passes the last $count of $total questions for scope "$scope"', async ({ scope, total, count }) => {
+    mockReadSettings.mockResolvedValue({ ok: true, data: settingsWithScope(scope) })
+    const history = makeHistory(total)
+    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomain(history) })
 
     await showMyCoachScreen('typescript')
 
     const [slugArg, historyArg] = mockGenerateCoachReport.mock.calls[0]
     expect(slugArg).toBe('typescript')
-    expect(historyArg).toHaveLength(25)
-  })
-
-  it('calls generateCoachReport with history sliced to the last 100 when scope="100"', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: settingsWithScope('100') })
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomain(makeHistory(150)) })
-
-    await showMyCoachScreen('typescript')
-
-    const [, historyArg] = mockGenerateCoachReport.mock.calls[0]
-    expect(historyArg).toHaveLength(100)
-  })
-
-  it('calls generateCoachReport with the full history when scope="all"', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: settingsWithScope('all') })
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomain(makeHistory(200)) })
-
-    await showMyCoachScreen('typescript')
-
-    const [, historyArg] = mockGenerateCoachReport.mock.calls[0]
-    expect(historyArg).toHaveLength(200)
-  })
-
-  it('passes the full history when history length is below the scope', async () => {
-    mockReadSettings.mockResolvedValue({ ok: true, data: settingsWithScope('100') })
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomain(makeHistory(8)) })
-
-    await showMyCoachScreen('typescript')
-
-    const [, historyArg] = mockGenerateCoachReport.mock.calls[0]
-    expect(historyArg).toHaveLength(8)
+    expect(historyArg).toEqual(history.slice(-count))
   })
 })
 
@@ -376,7 +352,7 @@ describe('showMyCoachScreen — regenerate & staleness', () => {
 
     const logged = consoleSpy.mock.calls.map(c => String(c[0])).join('\n')
     const matches = logged.match(/may not differ significantly/g) ?? []
-    expect(matches.length).toBe(2) // shown before the 2nd and 3rd Regenerate/Back prompts
+    expect(matches).toHaveLength(2) // shown before the 2nd and 3rd Regenerate/Back prompts
     expect(mockGenerateCoachReport).toHaveBeenCalledTimes(3)
   })
 })
@@ -505,16 +481,6 @@ describe('showMyCoachScreen — cached report', () => {
     expect(logged).toContain('Tip: Reports become more accurate with at least 25 answered questions.')
   })
 
-  it('does NOT show staleness notice on initial cached report view', async () => {
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(30, 5) })
-    mockSelect.mockResolvedValueOnce('back')
-
-    await showMyCoachScreen('typescript')
-
-    const logged = consoleSpy.mock.calls.map(c => String(c[0])).join('\n')
-    expect(logged).not.toContain('may not differ significantly')
-  })
-
   it('calls generateCoachReport on Regenerate after showing the cached report', async () => {
     mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(30) })
     mockSelect
@@ -555,17 +521,6 @@ describe('showMyCoachScreen — cached report', () => {
     expect(logged).toContain('Only 2 new questions answered since your last report')
   })
 
-  it('does NOT show staleness notice before Regenerate when ≥25 new questions since cached report', async () => {
-    // 40 new questions ≥ threshold → no staleness warning before the Regenerate option.
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(60, 20) })
-    mockSelect.mockResolvedValueOnce('back')
-
-    await showMyCoachScreen('typescript')
-
-    const logged = consoleSpy.mock.calls.map(c => String(c[0])).join('\n')
-    expect(logged).not.toContain('may not differ significantly')
-  })
-
   it('returns without generating when Back is selected from the cached report view', async () => {
     mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(30) })
     mockSelect.mockResolvedValueOnce('back')
@@ -576,24 +531,18 @@ describe('showMyCoachScreen — cached report', () => {
     expect(mockSelect).toHaveBeenCalledTimes(1)
   })
 
-  it('shows fresh-data hint on cached entry when 25+ new questions since last report', async () => {
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(60, 20) })
+  it.each([
+    { history: 30, cached: 28, notice: 'may not differ significantly', hidden: 'consider regenerating' },
+    { history: 30, cached: 5, notice: '25 new questions since this report — consider regenerating', hidden: 'may not differ significantly' },
+    { history: 60, cached: 20, notice: '40 new questions since this report — consider regenerating', hidden: 'may not differ significantly' },
+  ])('shows "$notice" for a cached report covering $cached of $history questions', async ({ history, cached, notice, hidden }) => {
+    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(history, cached) })
     mockSelect.mockResolvedValueOnce('back')
 
     await showMyCoachScreen('typescript')
 
     const logged = consoleSpy.mock.calls.map(c => String(c[0])).join('\n')
-    expect(logged).toContain('40 new questions since this report')
-    expect(logged).toContain('consider regenerating')
-  })
-
-  it('does NOT show fresh-data hint on cached entry when <25 new questions', async () => {
-    mockReadDomain.mockResolvedValue({ ok: true, data: makeDomainWithCache(30, 28) })
-    mockSelect.mockResolvedValueOnce('back')
-
-    await showMyCoachScreen('typescript')
-
-    const logged = consoleSpy.mock.calls.map(c => String(c[0])).join('\n')
-    expect(logged).not.toContain('consider regenerating')
+    expect(logged).toContain(notice)
+    expect(logged).not.toContain(hidden)
   })
 })

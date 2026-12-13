@@ -121,20 +121,20 @@ describe('renderProgressBar', () => {
     // 0 filled, 10 unfilled
     const inner = result.slice(1, -1)
     expect(inner).not.toContain('█')
-    expect((inner.match(/░/g) || []).length).toBe(10)
+    expect(inner.match(/░/g) ?? []).toHaveLength(10)
   })
 
   it('renders half filled, half unfilled when correctCount is 50', () => {
     const result = renderProgressBar(50, 100, 10)
     const inner = result.slice(1, -1)
-    expect((inner.match(/█/g) || []).length).toBe(5)
-    expect((inner.match(/░/g) || []).length).toBe(5)
+    expect(inner.match(/█/g) ?? []).toHaveLength(5)
+    expect(inner.match(/░/g) ?? []).toHaveLength(5)
   })
 
   it('renders all filled blocks when correctCount equals total', () => {
     const result = renderProgressBar(100, 100, 10)
     const inner = result.slice(1, -1)
-    expect((inner.match(/█/g) || []).length).toBe(10)
+    expect(inner.match(/█/g) ?? []).toHaveLength(10)
     expect(inner).not.toContain('░')
   })
 
@@ -142,15 +142,15 @@ describe('renderProgressBar', () => {
     const result = renderProgressBar(42, 100, 20)
     const inner = result.slice(1, -1)
     // Math.round(42/100 * 20) = Math.round(8.4) = 8
-    expect((inner.match(/█/g) || []).length).toBe(8)
-    expect((inner.match(/░/g) || []).length).toBe(12)
+    expect(inner.match(/█/g) ?? []).toHaveLength(8)
+    expect(inner.match(/░/g) ?? []).toHaveLength(12)
   })
 
   it('renders all unfilled blocks when total is 0 (division-by-zero guard)', () => {
     const result = renderProgressBar(0, 0, 10)
     const inner = result.slice(1, -1)
     expect(inner).not.toContain('█')
-    expect((inner.match(/░/g) || []).length).toBe(10)
+    expect(inner.match(/░/g) ?? []).toHaveLength(10)
   })
 })
 
@@ -174,7 +174,7 @@ describe('renderProgressBar — theme-aware fallback', () => {
     mockGetTheme.mockReturnValue('dark')
     const result = renderProgressBar(50, 100, 10)
     const inner = result.slice(1, -1)
-    expect((inner.match(/█/g) || []).length).toBe(5)
+    expect(inner.match(/█/g) ?? []).toHaveLength(5)
     // ANSI cyan = 36m
     expect(result).toMatch(/\x1B\[.*36/)
   })
@@ -183,7 +183,7 @@ describe('renderProgressBar — theme-aware fallback', () => {
     mockGetTheme.mockReturnValue('light')
     const result = renderProgressBar(50, 100, 10)
     const inner = result.slice(1, -1)
-    expect((inner.match(/█/g) || []).length).toBe(5)
+    expect(inner.match(/█/g) ?? []).toHaveLength(5)
     // ANSI blue = 34m
     expect(result).toMatch(/\x1B\[.*34/)
   })
@@ -339,19 +339,6 @@ describe('showAsciiArtScreen (locked)', () => {
     consoleSpy.mockRestore()
   })
 
-  it('shows 0% progress for zero correct answers', async () => {
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    mockSelect.mockResolvedValue('back')
-
-    await showAsciiArtScreen('python', 0, 100)
-
-    const logCalls = consoleSpy.mock.calls.map((c) => String(c[0]))
-    expect(logCalls.some((c) => c.includes('0%'))).toBe(true)
-    expect(mockTextSync).not.toHaveBeenCalled()
-
-    consoleSpy.mockRestore()
-  })
-
   it('Back returns without calling router', async () => {
     mockSelect.mockResolvedValue('back')
 
@@ -376,30 +363,22 @@ describe('showAsciiArtScreen (locked)', () => {
     expect(mockTextSync).not.toHaveBeenCalled()
   })
 
-  it('Quick threshold locked shows "answered 10 questions"', async () => {
+  it.each([
+    { correct: 0, threshold: 100, progress: '0%' },
+    { correct: 5, threshold: 10, progress: '50%' },
+    { correct: 50, threshold: 100, progress: '50%' },
+  ])('shows $progress at $correct correct answers out of $threshold', async ({ correct, threshold, progress }) => {
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     mockSelect.mockResolvedValue('back')
 
-    await showAsciiArtScreen('python', 5, 10)
+    await showAsciiArtScreen('python', correct, threshold)
 
-    const logCalls = consoleSpy.mock.calls.map((c) => String(c[0]))
-    expect(logCalls.some((c) => c.includes('answered 10 questions correctly'))).toBe(true)
-    expect(mockTextSync).not.toHaveBeenCalled()
-
+    const logged = consoleSpy.mock.calls.map(([message]) => String(message)).join('\n')
     consoleSpy.mockRestore()
-  })
 
-  it('Classic threshold locked shows "answered 100 questions"', async () => {
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    mockSelect.mockResolvedValue('back')
-
-    await showAsciiArtScreen('python', 50, 100)
-
-    const logCalls = consoleSpy.mock.calls.map((c) => String(c[0]))
-    expect(logCalls.some((c) => c.includes('answered 100 questions correctly'))).toBe(true)
+    expect(logged).toContain(progress)
+    expect(logged).toContain(`answered ${threshold} questions correctly`)
     expect(mockTextSync).not.toHaveBeenCalled()
-
-    consoleSpy.mockRestore()
   })
 
   it('exactly at threshold shows unlocked (FIGlet art)', async () => {

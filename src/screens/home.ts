@@ -2,6 +2,7 @@ import { select, Separator } from '@inquirer/prompts'
 import { ExitPromptError } from '@inquirer/core'
 import { listDomains, readDomain, readSettings, type DomainListEntry } from '../domain/store.js'
 import { defaultSettings } from '../domain/schema.js'
+import { repeatAsync } from '../utils/async.js'
 import { dim, bold, error, header, menuTheme } from '../utils/format.js'
 import { clearAndBanner } from '../utils/screen.js'
 import * as router from '../router.js'
@@ -129,24 +130,26 @@ export async function showCoffeeScreen(): Promise<void> {
 }
 
 export async function showHomeScreen(): Promise<void> {
-  while (true) {
+  const selections = repeatAsync(async () => {
     clearAndBanner()
     const listResult = await listDomains()
     const homeEntries = await loadDomainEntries(listResult, { archived: false })
 
-    let answer: HomeAction
     try {
-      answer = await select<HomeAction>({
+      const answer = await select<HomeAction>({
         message: '👨‍💻 Choose a domain:',
         choices: buildHomeChoices(homeEntries),
         pageSize: Math.max(10, homeEntries.length) + 8,
         theme: menuTheme,
       })
+      return { answer, homeEntries, listResult }
     } catch (err) {
       if (err instanceof ExitPromptError) process.exit(0)
       throw err
     }
+  })
 
+  for await (const { answer, homeEntries, listResult } of selections) {
     await handleHomeAction(answer, homeEntries, listResult)
   }
 }

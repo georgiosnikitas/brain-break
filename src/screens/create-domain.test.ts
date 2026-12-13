@@ -27,26 +27,13 @@ const mockInput = vi.mocked(input)
 // validateDomainName — pure unit tests
 // ---------------------------------------------------------------------------
 describe('validateDomainName', () => {
-  it('returns error string for empty input', () => {
-    const result = validateDomainName('')
-    expect(typeof result).toBe('string')
-    expect(result).toBeTruthy()
-  })
-
-  it('returns error string for whitespace-only input', () => {
-    const result = validateDomainName('   ')
-    expect(typeof result).toBe('string')
-    expect(result).toBeTruthy()
-  })
-
-  it('returns error string when slug resolves to empty (e.g. "---")', () => {
-    const result = validateDomainName('---')
-    expect(typeof result).toBe('string')
-    expect(result).toBeTruthy()
-  })
-
-  it('rejects the reserved settings filename', () => {
-    expect(validateDomainName('Settings')).toBe('Domain name is reserved')
+  it.each([
+    { name: '', message: 'Domain name cannot be empty' },
+    { name: '   ', message: 'Domain name cannot be empty' },
+    { name: '---', message: 'Domain name must contain at least one letter or number' },
+    { name: 'Settings', message: 'Domain name is reserved' },
+  ])('rejects "$name" with "$message"', ({ name, message }) => {
+    expect(validateDomainName(name)).toBe(message)
   })
 
   it('returns true for a valid domain name', () => {

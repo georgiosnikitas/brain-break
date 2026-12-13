@@ -4,6 +4,7 @@ import ora from 'ora'
 import { testProviderConnection } from '../ai/providers.js'
 import { readSettings, writeSettings } from '../domain/store.js'
 import { defaultSettings, PROVIDER_CHOICES, PROVIDER_LABELS, type AiProviderType, type AsciiArtMilestone, type MyCoachScope, type ToneOfVoice, type SettingsFile, type Theme } from '../domain/schema.js'
+import { repeatAsync } from '../utils/async.js'
 import { menuTheme, success, warn, header, setTheme } from '../utils/format.js'
 import { clearAndBanner } from '../utils/screen.js'
 import { promptForProviderSettings } from './provider-settings.js'
@@ -133,7 +134,7 @@ async function handleMyCoachScopeAction(current: MyCoachScope): Promise<{ value:
   return { value: selectedScope, banner: success(`My Coach Scope set to ${MY_COACH_SCOPE_LABELS[selectedScope]}`) }
 }
 
-async function selectSettingsAction(
+function selectSettingsAction(
   provider: AiProviderType | null,
   language: string,
   tone: ToneOfVoice,
@@ -209,15 +210,16 @@ export async function showSettingsScreen(): Promise<void> {
   let theme = currentSettings.theme
   let banner = ''
 
-  try {
-    while (true) {
-      clearAndBanner()
-      console.log(header('⚙️  Settings'))
-      if (banner) console.log(banner + '\n')
-      banner = ''
-      
-        const action = await selectSettingsAction(provider, language, tone, myCoachScope, asciiArtMilestone, theme, showWelcome)
+  const selections = repeatAsync(() => {
+    clearAndBanner()
+    console.log(header('⚙️  Settings'))
+    if (banner) console.log(banner + '\n')
+    banner = ''
+    return selectSettingsAction(provider, language, tone, myCoachScope, asciiArtMilestone, theme, showWelcome)
+  })
 
+  try {
+    for await (const action of selections) {
       switch (action) {
         case 'provider': {
           const result = await handleProviderAction(
