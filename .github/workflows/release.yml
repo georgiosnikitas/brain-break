@@ -143,8 +143,9 @@ jobs:
               node_version = Utils.safe_popen_read(Formula["node"].opt_bin/"node", "--version").strip
               odie "brain-break requires Node.js >= 22.0.0 (found #{node_version})" if Version.new(node_version.delete_prefix("v")) < Version.new("22.0.0")
 
-              system "npm", "install"
-              system "npm", "run", "build"
+              # The npm tarball already contains dist/, but not the TypeScript sources.
+              system "npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"
+              system "node_modules/.bin/patch-package", "--error-on-fail"
 
               chmod 0755, "dist/index.js"
 
@@ -159,9 +160,6 @@ jobs:
             end
           end
           FORMULA_EOF
-
-          # Remove leading whitespace from heredoc indentation
-          sed -i 's/^          //' Formula/brain-break.rb
 
       - name: Commit and push
         run: |

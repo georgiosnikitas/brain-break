@@ -171,6 +171,7 @@ npx tsc --init --module nodenext --moduleResolution nodenext --target es2022
 **CI/CD:**
 - CI pipeline (`.github/workflows/ci.yml`) — runs on every branch push and pull request: typecheck → test
 - Release pipeline (`.github/workflows/release.yml`) — triggered on `v*.*.*` tags: typecheck → test → build → GitHub Release (auto-generated notes) → publish to GitHub Packages → publish to npmjs.org (OIDC trusted publishing) → retry the HTTPS tarball download for up to five minutes to allow npm registry propagation, verify the download succeeded, and compute its SHA-256 before updating the Homebrew tap
+- The Homebrew formula installs the compiled `dist/` from the npm tarball, installs only runtime dependencies, and applies the bundled dependency patch explicitly instead of running npm lifecycle scripts or rebuilding from source.
 
 **Code Organization:**
 - `src/` — all TypeScript source
