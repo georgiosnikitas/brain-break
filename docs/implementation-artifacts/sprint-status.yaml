@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-03-21
-last_updated: 2026-05-16
+last_updated: 2026-12-13
 project: brain-break
 project_key: NOKEY
 tracking_system: file-system
@@ -165,3 +165,8 @@ development_status:
   14-6-license-info-screen: done
   14-7-domain-cap-enforcement-at-create-domain: done
   epic-14-retrospective: optional
+
+  # Epic 15: License-Free Domains and Voluntary Support (PRD Feature 21, FR58–FR61)
+  epic-15: done
+  15-1-create-unlimited-domains-without-a-license: done
+  epic-15-retrospective: optional

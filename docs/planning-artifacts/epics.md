@@ -1,8 +1,10 @@
 ---
 stepsCompleted: [1, 2, 3, 4]
-lastEdited: '2026-05-15'
+lastEdited: '2026-12-13'
 status: 'complete'
 editHistory:
+  - date: '2026-12-13'
+    changes: 'Added planned Epic 15 and Story 15.1 for PRD Feature 21, with FR58–FR61 covering unlimited domains, voluntary Coffee support, Lemon Squeezy retirement, and upgrade compatibility. Epic 14 remains unchanged.'
   - date: '2026-05-15'
     changes: 'Feature 20 (License Activation) added: FR53 (Free-tier 1-domain cap — active + archived combined; enforced at create-domain entry with upsell pointing to Activate License), FR54 (Activate License screen + Lemon Squeezy /v1/licenses/activate call with defensive product-ID `1049453` match guard + persistence of `license` sub-object in settings.json), FR55 (License Info screen displaying masked key/status/activation date/instance/product/store + Deactivate with hard confirmation + Re-activate when inactive), FR56 (Launch-time license validation via /v1/licenses/validate with offline grace on network failure and one-time inactive notice on revoked), FR57 (Home screen menu adaptation — 🔑 Activate License / 🔑 License Info conditional action; ☕ Buy me a coffee hidden when license active). NFR2 updated with license-specific error cases. NFR5 updated to include Activate License and License Info screens in terminal reset list. FR3 updated (home screen menu actions include license action; Buy me a coffee conditional). FR2 updated (create-domain entry pre-checks free-tier cap). FR17 updated (settings.json schema extended with optional `license` sub-object). FR25 updated (Buy me a coffee conditionally hidden when license active). FR Coverage Map updated (FR53 → Epic 14/Epic 2; FR54/FR55/FR56/FR57 → Epic 14; FR25 cross-references Epic 14). Epic 2 description updated (cap enforcement at create-domain). Epic 5 description updated (license sub-object persisted alongside settings). Epic 14 (License Activation) added with 7 stories (14.1–14.7): License Settings Schema & Types, Lemon Squeezy License API Client, Launch-Time License Validation, Home Screen Menu Adaptation, Activate License Screen, License Info Screen, Domain Cap Enforcement at Create Domain. Reflects PRD edits 2026-05-15 (Feature 20 License Activation + product ID hardening).'
   - date: '2026-04-19'
@@ -191,6 +193,16 @@ FR56: Launch-time license validation. On every app launch where `settings.json` 
 
 FR57: Home screen menu adaptation by license state. The home screen menu renders one of two license-related actions in the slot between **⚙️  Settings** and the Coffee/Exit actions: when no active license is present, the menu shows **🔑 Activate License** (opens the Activate License screen, FR54); when an active license is present (`settings.license.status === "active"`), the menu shows **🔑 License Info** (opens the License Info screen, FR55) and the **☕ Buy me a coffee** action is hidden entirely (FR25). The menu re-renders immediately after a successful activation or deactivation — no app restart is required.
 
+**Planned follow-up — Feature 21:** FR58–FR61 supersede FR53–FR57 and the licensing-specific behavior in FR2, FR3, FR17, and FR25 once Epic 15 ships.
+
+FR58: Users can create domains without a license or a count-based cap. Domain-name validation, including duplicate detection against active and archived domains, remains in effect.
+
+FR59: Buy Me a Coffee is available to every user from the home menu, including on an empty install. The existing QR code, plain-text support URL, and Back action remain. Contributions do not unlock capabilities.
+
+FR60: The CLI does not display license actions, screens, notices, upsells, checkout links, or order-management links, and does not contact Lemon Squeezy.
+
+FR61: Upgrades ignore any legacy `license` entry without rewriting settings at startup. The next normal settings save omits that entry and retains all other preferences. Existing domain files are not migrated or modified.
+
 ### NonFunctional Requirements
 
 NFR1: The next question must appear within ≤ 5 seconds of the user submitting an answer (covering Copilot API call + local persistence). A loading spinner (ora) is displayed during generation so the terminal does not appear frozen.
@@ -290,6 +302,10 @@ NFR6: All ANSI color output uses standard 8/16-color ANSI escape codes as baseli
 | FR55 | Epic 14 | License Info screen — masked key/status/activation date/instance/product/store + Deactivate (hard confirm) + Re-activate when inactive + Manage keys |
 | FR56 | Epic 14 | Launch-time license validation via /v1/licenses/validate with offline grace + one-time inactive notice on revoked |
 | FR57 | Epic 14 | Home screen menu adaptation by license state — Activate License / License Info toggle + Coffee hidden when active |
+| FR58 | Epic 15 | Unlimited domains with existing duplicate checks |
+| FR59 | Epic 15 | Unconditional, voluntary Buy Me a Coffee support |
+| FR60 | Epic 15 | No Lemon Squeezy screens, links, or requests |
+| FR61 | Epic 15 | Preserve settings and domain data on upgrade |
 
 | NFR | Epic | Coverage |
 |---|---|---|
@@ -381,6 +397,10 @@ Users on the free tier can use brain-break with up to one domain (active + archi
 **FRs updated:** FR2 (create-domain entry checks free-tier cap), FR3 (home screen menu includes license action; Buy me a coffee conditional), FR17 (settings.json schema extended with optional `license` sub-object), FR25 (Buy me a coffee hidden when license active)
 **NFRs covered:** NFR2 (license-specific error cases for invalid key, product-ID mismatch, revoked/refunded, activation limit, network failure on activate/validate/deactivate), NFR4 (launch validation bounded to ≤ 2s with concurrent execution), NFR5 (Activate License and License Info screens in terminal reset list)
 **Additional requirements covered:** `domain/license-client.ts` — Lemon Squeezy HTTP client (activate / validate / deactivate) using global `fetch`, form-encoded bodies, hostname-derived instance name, product-ID 1049453 match guard, structured error result types; `domain/schema.ts` — `LicenseRecord` Zod schema added to optional `license` field of `SettingsFile`; `screens/activate-license.ts` and `screens/license-info.ts` — new screens; `index.ts` startup flow — launch validation orchestrator; `screens/home.ts` — menu adaptation by license state; `screens/create-domain.ts` — cap pre-check.
+
+### Epic 15: License-Free Domains and Voluntary Support
+Users can learn across unlimited domains without paid licensing, and can still support the project through Buy Me a Coffee. Existing users keep their data. This planned follow-up supersedes Epic 14's licensing behavior when shipped.
+**FRs covered:** FR58, FR59, FR60, FR61
 
 ---
 
@@ -3090,3 +3110,24 @@ So that I learn about the paid tier exactly when the cap matters without losing 
 **Given** the cap enforcement is implemented  
 **When** I run `npm test`  
 **Then** all existing tests pass with no regressions, and new tests cover: licensed user with any count passes through to the standard flow; free-tier user with 0 domains passes through; free-tier user with 1 active domain sees the upsell; free-tier user with 1 archived domain sees the upsell; free-tier user with 1 active + 1 archived sees the upsell; Activate License action routes to Story 14.5; Back returns to home; existing over-cap domains remain functional (play/history/stats/delete) — only creation is blocked
+
+---
+
+## Epic 15: License-Free Domains and Voluntary Support
+
+**Source:** [PRD Feature 21](prd.md#feature-21--license-free-domains-and-voluntary-support) and its [architecture amendment](architecture.md#feature-21--license-free-domains-and-voluntary-support).
+
+### Story 15.1: Create Unlimited Domains Without a License
+
+As a learner studying several topics,
+I want to create as many domains as I need without buying or activating a license,
+So that I can keep my learning organized and support the project only if I choose.
+
+**Acceptance Criteria:**
+
+1. **Given** a fresh install, **when** I create two distinct domains, archive one, and create a third, **then** each creation follows the existing name, difficulty, and save flow without an upsell or license prompt. Names that duplicate an active or archived domain are still rejected. (FR58)
+2. **Given** an empty install or an upgraded install with any legacy license state, **when** I reach the home menu, **then** Buy Me a Coffee is visible. Opening it shows the existing QR code and plain-text URL, and Back returns home without changing app state or granting access to any feature. (FR59)
+3. **Given** a fresh or upgraded installation, **when** I launch the CLI and use the home and domain-creation flows, **then** no license controls, status notices, or checkout and order links are available, and the CLI makes no Lemon Squeezy requests. (FR60)
+4. **Given** an existing configured installation with no license, an active or inactive license, or a malformed legacy `license` entry, **when** I launch it offline, **then** I reach the home screen with my preferences, active and archived domains, and progress intact. Startup does not rewrite settings. On the next normal settings save, only the obsolete license entry and any user-edited settings differ; existing domain files are untouched. (FR61)
+
+**Out of scope:** Changes to the Lemon Squeezy storefront or past orders, AI provider integrations, and domain file formats.

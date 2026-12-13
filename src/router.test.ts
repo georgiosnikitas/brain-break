@@ -20,8 +20,6 @@ import {
   showProviderSetup,
   showWelcome,
   showExit,
-  showActivateLicense,
-  showLicenseInfo,
 } from './router.js'
 import { writeDomain, readDomain, _setDataDir } from './domain/store.js'
 import { defaultDomainFile } from './domain/schema.js'
@@ -45,7 +43,6 @@ vi.mock('./screens/settings.js', () => ({ showSettingsScreen: vi.fn() }))
 vi.mock('./screens/provider-setup.js', () => ({ showProviderSetupScreen: vi.fn() }))
 vi.mock('./screens/welcome.js', () => ({ showWelcomeScreen: vi.fn() }))
 vi.mock('./screens/exit.js', () => ({ showExitScreen: vi.fn() }))
-vi.mock('./screens/activate-license.js', () => ({ showActivateLicenseScreen: vi.fn() }))
 
 // ---------------------------------------------------------------------------
 // archiveDomain
@@ -133,29 +130,11 @@ import { showSettingsScreen } from './screens/settings.js'
 import { showProviderSetupScreen } from './screens/provider-setup.js'
 import { showWelcomeScreen } from './screens/welcome.js'
 import { showExitScreen } from './screens/exit.js'
-import { showActivateLicenseScreen } from './screens/activate-license.js'
 
 describe('showHome', () => {
   it('delegates to showHomeScreen', async () => {
     await showHome()
-    expect(showHomeScreen).toHaveBeenCalledWith(null)
-  })
-
-  it('passes a launch notice to showHomeScreen', async () => {
-    await showHome('offline')
-    expect(showHomeScreen).toHaveBeenCalledWith('offline')
-  })
-})
-
-describe('showActivateLicense / showLicenseInfo', () => {
-  it('delegates showActivateLicense to showActivateLicenseScreen', async () => {
-    await showActivateLicense()
-    expect(showActivateLicenseScreen).toHaveBeenCalledOnce()
-  })
-
-  it('exports showLicenseInfo as an async function', () => {
-    expect(typeof showLicenseInfo).toBe('function')
-    expect(showLicenseInfo.constructor.name).toBe('AsyncFunction')
+    expect(showHomeScreen).toHaveBeenCalledWith()
   })
 })
 

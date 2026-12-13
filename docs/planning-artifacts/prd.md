@@ -32,8 +32,10 @@ stepsCompleted:
   - step-e-01-discovery
   - step-e-02-review
   - step-e-03-edit
-lastEdited: '2026-05-15'
+lastEdited: '2026-12-13'
 editHistory:
+  - date: '2026-12-13'
+    changes: 'Feature 21 added as a planned follow-up: retire Lemon Squeezy licensing and the domain cap, keep Buy Me a Coffee as the only optional support channel, and preserve existing user data on upgrade. Feature 20 remains unchanged and current until Feature 21 is implemented.'
   - date: '2026-05-15'
     changes: 'Feature 20 hardening: Lemon Squeezy product ID `1049453` recorded in Implementation Decisions (License activation mechanism) as the expected product. Activation flow updated with a defensive product-ID match — if the activation response''s `meta.product_id` does not equal `1049453`, the just-created instance is released via an immediate deactivation call and the user sees "This license key is not valid for brain-break." NFR 2 extended with the product ID mismatch error case.'
   - date: '2026-05-15'
@@ -198,6 +200,9 @@ The following 20 capabilities define the complete MVP:
 18. ASCII Art (Milestone Unlock)
 19. My Coach
 20. License Activation
+21. License-Free Domains and Voluntary Support
+
+Feature 21 is a planned follow-up. Until it is implemented, Feature 20 remains the current licensing behavior.
 
 ### Out of Scope
 
@@ -381,7 +386,7 @@ Not applicable. `brain-break` operates in no regulated domain (no healthcare, fi
 
 ## Functional Requirements
 
-The following 20 features define the complete MVP capability set. Each feature is specified as a user-facing capability. Implementation details are documented in Project-Type Requirements — Implementation Decisions.
+The following 21 features define the complete MVP capability set. Each feature is specified as a user-facing capability. Implementation details are documented in Project-Type Requirements — Implementation Decisions.
 
 **Terminal rendering (cross-cutting):** All screens perform a full terminal reset on every navigation action — clearing the visible viewport and scroll-back buffer so all content renders at the top of the terminal window with no prior output accessible by scrolling.
 
@@ -905,6 +910,21 @@ The sprint ends on whichever condition occurs first:
 **Cap enforcement (cross-reference)**
 
 - The 1-domain cap is enforced **only at the home screen "Create new domain" entry point** — see Feature 1 for the upsell flow. Existing domains beyond the cap (after a license is revoked, deactivated, or downgraded) remain fully readable, playable, archivable, and deletable; the user is only prevented from creating new ones until they re-activate.
+
+### Feature 21 — License-Free Domains and Voluntary Support
+
+After this feature is implemented, users can create unlimited domains without purchasing or activating a license. Buy Me a Coffee is the only optional support channel; contributing never gates or unlocks app capabilities. Until Feature 21 ships, Feature 20 remains in effect.
+
+- **Unlimited domains:** Remove the one-domain cap for all users. Active and archived domain counts do not restrict creation. Preserve Feature 1's existing domain-name validation, duplicate detection, difficulty selection, and save flow.
+- **Buy Me a Coffee:** Keep the existing home-menu action and Coffee Supporter screen (Feature 10), including its QR code, plain-text support URL, and Back action. Show it for all users, including those with a legacy license entry. Supporting the project is optional and does not change app behavior.
+- **Retire Lemon Squeezy:** Remove license activation and information screens, license upsells, Lemon Squeezy checkout and order links, license status messages, and all activation, validation, and deactivation network requests. No license purchase or contribution is required to use any feature.
+- **Upgrade existing installations:** Accept settings files with or without a legacy `license` sub-object and regardless of its status. Ignore the legacy entry and omit it on the next normal settings save while preserving every other setting. Keep all existing active and archived domains, their progress, and question history unchanged. Do not require network access or user action for this transition.
+
+**Acceptance criteria**
+
+1. A fresh installation can create at least two distinct domains without encountering a license prompt. Existing duplicate-name validation for active and archived domains continues to work.
+2. An existing installation with no license, an active license, or an inactive license starts without contacting Lemon Squeezy. It retains all settings except for dropping the obsolete license entry on the next normal settings save, and retains all domain data.
+3. The Buy Me a Coffee action appears regardless of legacy license state. Selecting it displays the existing QR code and support URL; Back returns to the home screen without changing app state. The contribution page grants no additional capabilities.
 
 ---
 

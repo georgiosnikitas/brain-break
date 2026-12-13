@@ -2,7 +2,6 @@ import { select, Separator } from '@inquirer/prompts'
 import { ExitPromptError } from '@inquirer/core'
 import { listDomains, readDomain, readSettings, type DomainListEntry } from '../domain/store.js'
 import { defaultSettings } from '../domain/schema.js'
-import type { LaunchNotice } from '../domain/license-launch.js'
 import { dim, bold, error, header, menuTheme } from '../utils/format.js'
 import { clearAndBanner } from '../utils/screen.js'
 import * as router from '../router.js'
@@ -54,13 +53,10 @@ export type HomeAction =
   | { action: 'archived' }
   | { action: 'settings' }
   | { action: 'coffee' }
-  | { action: 'activateLicense' }
-  | { action: 'licenseInfo' }
   | { action: 'exit' }
 
 export function buildHomeChoices(
   entries: HomeEntry[],
-  opts: { hasActiveLicense: boolean },
 ): Array<{ name: string; value: HomeAction } | Separator> {
   const choices: Array<{ name: string; value: HomeAction } | Separator> = []
 
@@ -83,18 +79,9 @@ export function buildHomeChoices(
     { name: '🗄  Archived domains', value: { action: 'archived' } },
     { name: '⚙️  Settings', value: { action: 'settings' } },
     new Separator(),
+    { name: '🍵 Buy me a coffee', value: { action: 'coffee' } },
+    { name: '🚪 Exit', value: { action: 'exit' } },
   )
-
-  if (opts.hasActiveLicense) {
-    choices.push({ name: '🔑 License Info', value: { action: 'licenseInfo' } })
-  } else {
-    choices.push(
-      { name: '🔑 Activate License', value: { action: 'activateLicense' } },
-      { name: '🍵 Buy me a coffee', value: { action: 'coffee' } },
-    )
-  }
-
-  choices.push({ name: '🚪 Exit', value: { action: 'exit' } })
 
   return choices
 }
@@ -116,8 +103,6 @@ async function handleHomeAction(answer: HomeAction, homeEntries: HomeEntry[], li
   if (answer.action === 'archived') await router.showArchived()
   if (answer.action === 'settings') await router.showSettings()
   if (answer.action === 'coffee') await showCoffeeScreen()
-  if (answer.action === 'activateLicense') await router.showActivateLicense()
-  if (answer.action === 'licenseInfo') await router.showLicenseInfo()
 }
 
 export async function showCoffeeScreen(): Promise<void> {
@@ -143,30 +128,9 @@ export async function showCoffeeScreen(): Promise<void> {
   }
 }
 
-export function renderLaunchNotice(notice: LaunchNotice | null): string | null {
-  if (notice === 'revoked') return error("Your license is no longer active. You've been returned to the free tier.")
-  if (notice === 'offline') return dim('License could not be validated — offline mode')
-  return null
-}
-
-export async function showHomeScreen(launchNotice: LaunchNotice | null = null): Promise<void> {
-  let noticeShown = false
-
+export async function showHomeScreen(): Promise<void> {
   while (true) {
     clearAndBanner()
-    if (launchNotice && !noticeShown) {
-      const notice = renderLaunchNotice(launchNotice)
-      if (notice) {
-        console.log(notice)
-        console.log('')
-      }
-      noticeShown = true
-    }
-
-    const settingsResult = await readSettings()
-    const settings = settingsResult.ok ? settingsResult.data : defaultSettings()
-    const hasActiveLicense = settings.license?.status === 'active'
-
     const listResult = await listDomains()
     const homeEntries = await loadDomainEntries(listResult, { archived: false })
 
@@ -174,7 +138,7 @@ export async function showHomeScreen(launchNotice: LaunchNotice | null = null): 
     try {
       answer = await select<HomeAction>({
         message: '👨‍💻 Choose a domain:',
-        choices: buildHomeChoices(homeEntries, { hasActiveLicense }),
+        choices: buildHomeChoices(homeEntries),
         pageSize: Math.max(10, homeEntries.length) + 8,
         theme: menuTheme,
       })

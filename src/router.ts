@@ -17,25 +17,14 @@ import { showSettingsScreen } from './screens/settings.js'
 import { showProviderSetupScreen } from './screens/provider-setup.js'
 import { showWelcomeScreen } from './screens/welcome.js'
 import { showExitScreen } from './screens/exit.js'
-import { showActivateLicenseScreen } from './screens/activate-license.js'
-import { showLicenseInfoScreen } from './screens/license-info.js'
 import { readDomain, writeDomain, deleteDomain as deleteDomainStore, readSettings } from './domain/store.js'
 import { defaultDomainFile, defaultSettings } from './domain/schema.js'
 import { preloadQuestions } from './ai/client.js'
 import { warn, error as errorFmt, colorIncorrect, menuTheme } from './utils/format.js'
 import type { SettingsFile, SessionData } from './domain/schema.js'
-import type { LaunchNotice } from './domain/license-launch.js'
 
-export async function showHome(launchNotice: LaunchNotice | null = null): Promise<void> {
-  await showHomeScreen(launchNotice)
-}
-
-export async function showActivateLicense(): Promise<void> {
-  await showActivateLicenseScreen()
-}
-
-export async function showLicenseInfo(): Promise<void> {
-  await showLicenseInfoScreen()
+export async function showHome(): Promise<void> {
+  await showHomeScreen()
 }
 
 export async function showQuiz(slug: string): Promise<SessionData | null> {
